@@ -8,6 +8,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { JwtPayload } from './interfaces/jwt.payload.interface';
+import { extractRefreshToken } from './utils/extract-token.util';
 
 @Injectable()
 export class JwtRefreshStrategy extends PassportStrategy(
@@ -21,7 +22,8 @@ export class JwtRefreshStrategy extends PassportStrategy(
     ) {
         super({
             jwtFromRequest: ExtractJwt.fromExtractors([
-                (request: Request) => request?.cookies?.tss_refresh_jwt,
+                (request: Request): string | null =>
+                    extractRefreshToken(request),
             ]),
             secretOrKey: configService.get('jwt').publicKey,
             passReqToCallback: true,
@@ -30,9 +32,13 @@ export class JwtRefreshStrategy extends PassportStrategy(
     }
 
     async validate(req: Request, payload: JwtPayload): Promise<User> {
-        const { id } = payload;
+        const refreshToken = extractRefreshToken(req);
+        if (!refreshToken) {
+            throw new UnauthorizedException();
+        }
+
         const user: User = await this.userRepository.findOne({
-            where: { id, refreshToken: req.cookies['tss_refresh_jwt'] },
+            where: { id: payload.id, refreshToken },
         });
         if (!user) throw new UnauthorizedException();
         return user;

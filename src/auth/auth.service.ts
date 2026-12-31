@@ -25,6 +25,7 @@ import { codeGenerator } from '../shared/utils/code-generator';
 import { PasswordEncryption } from '../shared/utils/PasswordEncryption';
 import { CreateUserDto } from '../users/dto/create-user.dto';
 import { User } from '../users/entities/user.entity';
+import { getRefreshTokenExpiresIn } from './utils/auth-cookie.util';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginResponse } from './dto/login-resp.dto';
@@ -195,9 +196,12 @@ export class AuthService {
                 id: user.id,
                 role: user.role,
             });
-            const refreshToken = await this.jwtService.signAsync({
-                id: user.id,
-            });
+            const refreshToken = await this.jwtService.signAsync(
+                {
+                    id: user.id,
+                },
+                { expiresIn: getRefreshTokenExpiresIn() },
+            );
             user.refreshToken = refreshToken;
             await this.userRepository.save(user);
 

@@ -40,6 +40,10 @@ import { LoginDto } from './dto/login.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import JwtRefreshGuard from './guards/jwt-refresh.guard';
+import {
+    clearAuthCookies,
+    setAuthCookies,
+} from './utils/auth-cookie.util';
 
 @ApiTags('Authentication')
 @ApiExtraModels(User)
@@ -88,24 +92,15 @@ export class AuthController {
     async login(
         @Body() loginDto: LoginDto,
         @Res({ passthrough: true }) response: Response,
-    ): Promise<GenericResponse<{ refreshToken: string }>> {
+    ): Promise<GenericResponse<{ accessToken: string; refreshToken: string }>> {
         const { accessToken, refreshToken } = await this.authService.login(
             loginDto,
             true,
         );
-        response.cookie('tss_jwt', accessToken, {
-            httpOnly: true,
-            sameSite: 'none',
-            secure: true,
-        });
-        response.cookie('tss_refresh_jwt', refreshToken, {
-            httpOnly: true,
-            sameSite: 'none',
-            secure: true,
-        });
+        setAuthCookies(response, accessToken, refreshToken);
         return {
             message: 'You have logged in successfully',
-            results: { refreshToken },
+            results: { accessToken, refreshToken },
         };
     }
 
@@ -116,23 +111,14 @@ export class AuthController {
     async loginCompany(
         @Body() loginDto: LoginDto,
         @Res({ passthrough: true }) response: Response,
-    ): Promise<GenericResponse<{ refreshToken: string }>> {
+    ): Promise<GenericResponse<{ accessToken: string; refreshToken: string }>> {
         const { accessToken, refreshToken } = await this.authService.login(
             loginDto,
         );
-        response.cookie('tss_jwt', accessToken, {
-            httpOnly: true,
-            sameSite: 'none',
-            secure: true,
-        });
-        response.cookie('tss_refresh_jwt', refreshToken, {
-            httpOnly: true,
-            sameSite: 'none',
-            secure: true,
-        });
+        setAuthCookies(response, accessToken, refreshToken);
         return {
             message: 'You have logged in successfully',
-            results: { refreshToken },
+            results: { accessToken, refreshToken },
         };
     }
 
@@ -231,17 +217,13 @@ export class AuthController {
     async refreshToken(
         @Res({ passthrough: true }) response: Response,
         @GetUser() user: User,
-    ): Promise<GenericResponse<{ refreshToken: string }>> {
+    ): Promise<GenericResponse<{ accessToken: string; refreshToken: string }>> {
         const { accessToken, refreshToken } =
             await this.authService.refreshToken(user);
-        response.cookie('tss_jwt', accessToken, {
-            httpOnly: true,
-            sameSite: 'none',
-            secure: true,
-        });
+        setAuthCookies(response, accessToken, refreshToken);
         return {
             message: 'Token refreshed successfully',
-            results: { refreshToken },
+            results: { accessToken, refreshToken },
         };
     }
 
@@ -253,8 +235,7 @@ export class AuthController {
         @GetUser() user: User,
     ): Promise<GenericResponse<void>> {
         await this.authService.logout(user);
-        response.clearCookie('tss_jwt');
-        response.clearCookie('tss_refresh_jwt');
+        clearAuthCookies(response);
         return {
             message: 'Logged out successfully',
         };
