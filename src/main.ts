@@ -12,7 +12,13 @@ async function bootstrap(): Promise<void> {
     const configService = app.get(ConfigService);
     const port = configService.get('port');
 
-    app.use(helmet());
+    app.use(
+        helmet({
+            // Frontends on dbi.rw call this API on another origin.
+            crossOriginResourcePolicy: { policy: 'cross-origin' },
+            crossOriginEmbedderPolicy: false,
+        }),
+    );
     app.use(cookieParser());
     app.setGlobalPrefix('api/v1');
     app.enableCors(corsConfig());

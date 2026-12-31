@@ -52,6 +52,26 @@ export function getAuthCookieOptions(maxAgeMs: number): CookieOptions {
     };
 }
 
+/**
+ * Express 4.17 ignores the Partitioned cookie flag. Admin and client apps
+ * call this API from another site, and browsers now drop unpartitioned
+ * third-party cookies, so Set-Cookie must include Partitioned explicitly.
+ */
+export function appendPartitionedCookieAttribute(response: Response): void {
+    const header = response.getHeader('Set-Cookie');
+    if (!header) {
+        return;
+    }
+
+    const cookies = (Array.isArray(header) ? header : [String(header)]).map(
+        (cookie) =>
+            /(?:^|;\s*)Partitioned(?:;|$)/i.test(cookie)
+                ? cookie
+                : `${cookie}; Partitioned`,
+    );
+    response.setHeader('Set-Cookie', cookies);
+}
+
 export function getRefreshCookieMaxAgeMs(): number {
     return parseDurationToMs(
         getRefreshTokenExpiresIn(),
@@ -74,10 +94,12 @@ export function setAuthCookies(
         refreshToken,
         getAuthCookieOptions(getRefreshCookieMaxAgeMs()),
     );
+    appendPartitionedCookieAttribute(response);
 }
 
 export function clearAuthCookies(response: Response): void {
     const options = getAuthCookieOptions(0);
     response.clearCookie(ACCESS_TOKEN_COOKIE, options);
     response.clearCookie(REFRESH_TOKEN_COOKIE, options);
+    appendPartitionedCookieAttribute(response);
 }

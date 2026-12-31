@@ -21,15 +21,17 @@ export function extractCookieToken(
 }
 
 export function extractAccessToken(request: Request): string | null {
+    // The client app stores the refresh token and sends it as Bearer.
+    // Prefer that header so an expired or blocked cookie cannot hide a valid token.
     return (
-        extractCookieToken(request, ACCESS_TOKEN_COOKIE) ||
-        extractBearerToken(request)
+        extractBearerToken(request) ||
+        extractCookieToken(request, ACCESS_TOKEN_COOKIE)
     );
 }
 
 export function extractRefreshToken(request: Request): string | null {
     return (
-        extractCookieToken(request, REFRESH_TOKEN_COOKIE) ||
-        extractBearerToken(request)
+        extractBearerToken(request) ||
+        extractCookieToken(request, REFRESH_TOKEN_COOKIE)
     );
 }
